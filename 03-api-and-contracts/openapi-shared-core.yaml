@@ -1,0 +1,2276 @@
+openapi: 3.1.0
+info:
+  title: Guard Suite Shared Core
+  version: 1.0.0
+  description: Planning-only contract; read-only external operations, merchant scoped
+    API, no executable implementation.
+servers:
+- url: /
+security:
+- ShopifyIdToken: []
+paths:
+  /v1/shops/{shop_id}/cases:
+    get:
+      operationId: listCases
+      summary: List scoped cases
+      description: Server binds authenticated actor to verified installation and scoped
+        shop membership; enforces role, entitlement and data purpose.
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+      - name: severity
+        in: query
+        required: false
+        schema:
+          enum:
+          - P0
+          - P1
+          - P2
+          - P3
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: app_id
+        in: query
+        required: false
+        schema:
+          enum:
+          - stock-guard
+          - revenue-guard
+          - purchase-guard
+          - refund-guard
+          - sync-guard
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CasePage'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or inaccessible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Version or idempotency conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Incompatible data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/shops/{shop_id}/cases/{case_id}:
+    get:
+      operationId: getCase
+      summary: Get case and evidence
+      description: Server binds authenticated actor to verified installation and scoped
+        shop membership; enforces role, entitlement and data purpose.
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseDetail'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or inaccessible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Version or idempotency conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Incompatible data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/shops/{shop_id}/cases/{case_id}/actions:
+    post:
+      operationId: applyCaseAction
+      summary: Review or resolve case; no external mutation
+      description: Server binds authenticated actor to verified installation and scoped
+        shop membership; enforces role, entitlement and data purpose.
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 128
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseDetail'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or inaccessible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Version or idempotency conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Incompatible data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseAction'
+  /v1/shops/{shop_id}/integrations:
+    get:
+      operationId: listIntegrations
+      summary: List authorized integration health
+      description: Server binds authenticated actor to verified installation and scoped
+        shop membership; enforces role, entitlement and data purpose.
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Integration'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or inaccessible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Version or idempotency conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Incompatible data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      operationId: createIntegration
+      summary: Create approved source connection intent
+      description: Server checks verified shop membership, active purpose, role and
+        entitlement; compliance and revocation not billing-gated.
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 128
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectIntent'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or inaccessible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Version or idempotency conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Incompatible data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConnectRequest'
+  /v1/shops/{shop_id}/imports:
+    post:
+      operationId: createImportIntent
+      summary: Create signed scoped upload intent
+      description: Server binds authenticated actor to verified installation and scoped
+        shop membership; enforces role, entitlement and data purpose.
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 128
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportIntent'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or inaccessible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Version or idempotency conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Incompatible data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportRequest'
+  /v1/shops/{shop_id}/imports/{import_id}:
+    get:
+      operationId: getImportStatus
+      summary: Inspect validation and coverage
+      description: Server binds authenticated actor to verified installation and scoped
+        shop membership; enforces role, entitlement and data purpose.
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: import_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportStatus'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or inaccessible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Version or idempotency conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Incompatible data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/shops/{shop_id}/imports/{import_id}/finalize:
+    post:
+      operationId: finalizeImport
+      summary: Queue complete manifest validation
+      description: Server binds authenticated actor to verified installation and scoped
+        shop membership; enforces role, entitlement and data purpose.
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: import_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 128
+      responses:
+        '202':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportStatus'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or inaccessible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Version or idempotency conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Incompatible data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                sha256:
+                  type: string
+                  pattern: ^[0-9a-f]{64}$
+              required:
+              - sha256
+  /v1/shops/{shop_id}/report:
+    get:
+      operationId: getImpactReport
+      summary: Report deduplicated impact by currency
+      description: Server binds authenticated actor to verified installation and scoped
+        shop membership; enforces role, entitlement and data purpose.
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: currency
+        in: query
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Z]{3}$
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or inaccessible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Version or idempotency conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Incompatible data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/shops/{shop_id}/rules:
+    get:
+      operationId: listRuleConfigs
+      summary: List rule configurations
+      description: Server binds authenticated actor to verified installation and scoped
+        shop membership; enforces role, entitlement and data purpose.
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RuleConfig'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or inaccessible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Version or idempotency conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Incompatible data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/shops/{shop_id}/rules/{rule_id}:
+    patch:
+      operationId: updateRuleConfig
+      summary: Update audited rule configuration
+      description: Server binds authenticated actor to verified installation and scoped
+        shop membership; enforces role, entitlement and data purpose.
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: rule_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 128
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleConfig'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or inaccessible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Version or idempotency conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Incompatible data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                expected_version:
+                  type: integer
+                  minimum: 1
+                enabled:
+                  type: boolean
+                grace_seconds:
+                  type: integer
+                  minimum: 0
+                threshold:
+                  type: number
+                  minimum: 0
+                threshold_unit:
+                  type: string
+                reason:
+                  type: string
+                  minLength: 1
+              required:
+              - expected_version
+              - enabled
+              - grace_seconds
+              - threshold
+              - threshold_unit
+              - reason
+  /v1/shops/{shop_id}/entitlement:
+    get:
+      operationId: getEntitlement
+      summary: Read verified app subscription and metering
+      description: Server binds authenticated actor to verified installation and scoped
+        shop membership; enforces role, entitlement and data purpose.
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: app_id
+        in: query
+        required: true
+        schema:
+          enum:
+          - stock-guard
+          - revenue-guard
+          - purchase-guard
+          - refund-guard
+          - sync-guard
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entitlement'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or inaccessible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Version or idempotency conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Incompatible data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/shops/{shop_id}/integrations/{integration_id}:
+    delete:
+      operationId: revokeIntegration
+      summary: Revoke source and stop jobs
+      description: Server checks verified shop membership, active purpose, role and
+        entitlement; compliance and revocation not billing-gated.
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: integration_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 128
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Revocation'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or inaccessible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Version or idempotency conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Incompatible data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/shops/{shop_id}/mappings:
+    get:
+      operationId: listMappings
+      summary: List scoped mapping versions
+      description: Server checks verified shop membership, active purpose, role and
+        entitlement; compliance and revocation not billing-gated.
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MappingVersion'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or inaccessible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Version or idempotency conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Incompatible data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      operationId: proposeMapping
+      summary: Create draft mapping and preview conflicts
+      description: Server checks verified shop membership, active purpose, role and
+        entitlement; compliance and revocation not billing-gated.
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 128
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MappingVersion'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or inaccessible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Version or idempotency conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Incompatible data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MappingProposal'
+  /v1/shops/{shop_id}/mappings/{mapping_id}/approve:
+    post:
+      operationId: approveMapping
+      summary: Approve reviewed conflict-free mapping
+      description: Server checks verified shop membership, active purpose, role and
+        entitlement; compliance and revocation not billing-gated.
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: mapping_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 128
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MappingVersion'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or inaccessible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Version or idempotency conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Incompatible data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                expected_version:
+                  type: integer
+                  minimum: 1
+                reason:
+                  type: string
+                  minLength: 1
+              required:
+              - expected_version
+              - reason
+  /v1/shops/{shop_id}/health:
+    get:
+      operationId: getHealth
+      summary: Read fresh/partial/unobservable coverage
+      description: Server checks verified shop membership, active purpose, role and
+        entitlement; compliance and revocation not billing-gated.
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or inaccessible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Version or idempotency conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Incompatible data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/shops/{shop_id}/exports:
+    post:
+      operationId: createExport
+      summary: Queue authorized scoped export
+      description: Server checks verified shop membership, active purpose, role and
+        entitlement; compliance and revocation not billing-gated.
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 128
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportStatus'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or inaccessible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Version or idempotency conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Incompatible data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExportRequest'
+  /v1/shops/{shop_id}/exports/{export_id}:
+    get:
+      operationId: getExport
+      summary: Read export status or short-lived download
+      description: Server checks verified shop membership, active purpose, role and
+        entitlement; compliance and revocation not billing-gated.
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: export_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportStatus'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or inaccessible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Version or idempotency conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Incompatible data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    ShopifyIdToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Short-lived Shopify App Bridge ID token; verify app, shop, signature
+        and claims on server.
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        correlation_id:
+          type: string
+          format: uuid
+        retryable:
+          type: boolean
+      required:
+      - code
+      - message
+      - correlation_id
+      - retryable
+    Impact:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          enum:
+          - estimated_exposure
+          - verified_recovered
+          - verified_avoided
+          - liability
+          - labor
+          - unknown
+        amount_minor:
+          type:
+          - integer
+          - 'null'
+        currency:
+          type:
+          - string
+          - 'null'
+          pattern: ^[A-Z]{3}$
+        basis:
+          type: string
+          maxLength: 500
+      required:
+      - kind
+      - amount_minor
+      - currency
+      - basis
+    CaseSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        shop_id:
+          type: string
+          format: uuid
+        app_id:
+          enum:
+          - stock-guard
+          - revenue-guard
+          - purchase-guard
+          - refund-guard
+          - sync-guard
+        rule_id:
+          type: string
+        rule_version:
+          type: integer
+          minimum: 1
+        status:
+          enum:
+          - open
+          - acknowledged
+          - investigating
+          - snoozed
+          - resolved
+          - false_positive
+        severity:
+          enum:
+          - P0
+          - P1
+          - P2
+          - P3
+        confidence:
+          enum:
+          - exact
+          - reviewed
+          - tentative
+          - insufficient
+        impact:
+          $ref: '#/components/schemas/Impact'
+        first_detected_at:
+          type: string
+          format: date-time
+        last_seen_at:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          minimum: 1
+        cluster_key:
+          type: string
+      required:
+      - id
+      - shop_id
+      - app_id
+      - rule_id
+      - rule_version
+      - status
+      - severity
+      - confidence
+      - impact
+      - first_detected_at
+      - last_seen_at
+      - version
+      - cluster_key
+    Evidence:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        source_label:
+          type: string
+        source_ref:
+          type: string
+        as_of:
+          type: string
+          format: date-time
+        field_path:
+          type: string
+        native_value:
+          type:
+          - string
+          - 'null'
+        normalized_value:
+          type:
+          - string
+          - 'null'
+        state:
+          type: string
+        confidence:
+          type: string
+      required:
+      - id
+      - source_label
+      - source_ref
+      - as_of
+      - field_path
+      - native_value
+      - normalized_value
+      - state
+      - confidence
+    CaseDetail:
+      type: object
+      additionalProperties: false
+      properties:
+        case:
+          $ref: '#/components/schemas/CaseSummary'
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+        recommended_action:
+          type: string
+        coverage_status:
+          type: string
+      required:
+      - case
+      - evidence
+      - recommended_action
+      - coverage_status
+    CaseAction:
+      type: object
+      additionalProperties: false
+      properties:
+        action:
+          enum:
+          - acknowledge
+          - assign
+          - investigate
+          - snooze
+          - resolve
+          - false_positive
+          - reopen
+          - verify_outcome
+        expected_version:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        assignee:
+          type:
+          - string
+          - 'null'
+        snooze_until:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        evidence_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        verified_impact:
+          $ref: '#/components/schemas/Impact'
+      required:
+      - action
+      - expected_version
+      - reason
+    CasePage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CaseSummary'
+        next_cursor:
+          type:
+          - string
+          - 'null'
+      required:
+      - items
+      - next_cursor
+    Integration:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        provider:
+          type: string
+        health:
+          enum:
+          - healthy
+          - stale
+          - partial
+          - paused
+          - reauth
+          - unobservable
+        last_complete_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        capabilities:
+          type: array
+          items:
+            type: string
+        cadence_seconds:
+          type: integer
+          minimum: 1
+      required:
+      - id
+      - provider
+      - health
+      - last_complete_at
+      - capabilities
+      - cadence_seconds
+    ImportRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        integration_id:
+          type: string
+          format: uuid
+        resource_kind:
+          type: string
+        partition_key:
+          type: string
+        source_as_of:
+          type: string
+          format: date-time
+        timezone:
+          type: string
+        row_count:
+          type: integer
+          minimum: 0
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        byte_count:
+          type: integer
+          minimum: 1
+          maximum: 52428800
+      required:
+      - integration_id
+      - resource_kind
+      - partition_key
+      - source_as_of
+      - timezone
+      - row_count
+      - sha256
+      - byte_count
+    ImportIntent:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        upload_url:
+          type: string
+          format: uri
+        expires_at:
+          type: string
+          format: date-time
+        status:
+          enum:
+          - awaiting_upload
+          - accepted
+          - processing
+          - complete
+          - quarantined
+      required:
+      - id
+      - upload_url
+      - expires_at
+      - status
+    ImportStatus:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          enum:
+          - awaiting_upload
+          - accepted
+          - processing
+          - complete
+          - quarantined
+        received_rows:
+          type: integer
+          minimum: 0
+        rejected_rows:
+          type: integer
+          minimum: 0
+        coverage_complete:
+          type: boolean
+      required:
+      - id
+      - status
+      - received_rows
+      - rejected_rows
+      - coverage_complete
+    Report:
+      type: object
+      additionalProperties: false
+      properties:
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        currency:
+          type: string
+          pattern: ^[A-Z]{3}$
+        estimated_exposure_minor:
+          type: integer
+          minimum: 0
+        verified_recovered_minor:
+          type: integer
+          minimum: 0
+        verified_avoided_minor:
+          type: integer
+          minimum: 0
+        unquantified_count:
+          type: integer
+          minimum: 0
+        coverage_ratio:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+          maximum: 1
+      required:
+      - from
+      - to
+      - currency
+      - estimated_exposure_minor
+      - verified_recovered_minor
+      - verified_avoided_minor
+      - unquantified_count
+      - coverage_ratio
+    RuleConfig:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        rule_id:
+          type: string
+        version:
+          type: integer
+          minimum: 1
+        enabled:
+          type: boolean
+        grace_seconds:
+          type: integer
+          minimum: 0
+        threshold:
+          type: number
+          minimum: 0
+        threshold_unit:
+          type: string
+      required:
+      - id
+      - rule_id
+      - version
+      - enabled
+      - grace_seconds
+      - threshold
+      - threshold_unit
+    Entitlement:
+      type: object
+      additionalProperties: false
+      properties:
+        app_id:
+          enum:
+          - stock-guard
+          - revenue-guard
+          - purchase-guard
+          - refund-guard
+          - sync-guard
+        plan_handle:
+          type: string
+        version:
+          type: integer
+          minimum: 1
+        status:
+          enum:
+          - none
+          - pending
+          - trial
+          - active
+          - suspended
+          - canceled
+        usage_count:
+          type: integer
+          minimum: 0
+        usage_limit:
+          type: integer
+          minimum: 0
+        channels:
+          type: array
+          items:
+            type: string
+      required:
+      - app_id
+      - plan_handle
+      - version
+      - status
+      - usage_count
+      - usage_limit
+      - channels
+    ConnectRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        provider:
+          type: string
+        authorization_mode:
+          enum:
+          - oauth
+          - csv
+          - partner_callback
+        purpose:
+          enum:
+          - stock-guard
+          - revenue-guard
+          - refund-guard
+          - purchase-guard
+          - sync-guard
+        resource_kinds:
+          type: array
+          items:
+            type: string
+          minItems: 1
+      required:
+      - provider
+      - authorization_mode
+      - purpose
+      - resource_kinds
+    ConnectIntent:
+      type: object
+      additionalProperties: false
+      properties:
+        integration_id:
+          type: string
+          format: uuid
+        state:
+          enum:
+          - authorization_pending
+          - awaiting_sample
+          - authorized
+          - denied
+        authorize_url:
+          type:
+          - string
+          - 'null'
+          format: uri
+      required:
+      - integration_id
+      - state
+      - authorize_url
+    MappingEntry:
+      type: object
+      additionalProperties: false
+      properties:
+        external_key:
+          type: string
+        canonical_id:
+          type: string
+          format: uuid
+        location_key:
+          type: string
+        state_basis:
+          type: string
+        uom_ratio:
+          type: string
+          pattern: ^[0-9]+(\.[0-9]+)?$
+      required:
+      - external_key
+      - canonical_id
+      - location_key
+      - state_basis
+      - uom_ratio
+    MappingVersion:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        source_pair:
+          type: string
+        version:
+          type: integer
+          minimum: 1
+        status:
+          enum:
+          - draft
+          - approved
+          - superseded
+        coverage_ratio:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+          maximum: 1
+        conflict_count:
+          type: integer
+          minimum: 0
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingEntry'
+      required:
+      - id
+      - source_pair
+      - version
+      - status
+      - coverage_ratio
+      - conflict_count
+      - entries
+    MappingProposal:
+      type: object
+      additionalProperties: false
+      properties:
+        source_pair:
+          type: string
+        expected_version:
+          type: integer
+          minimum: 0
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingEntry'
+          minItems: 1
+        reason:
+          type: string
+      required:
+      - source_pair
+      - expected_version
+      - entries
+      - reason
+    ExportRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          enum:
+          - cases
+          - outcomes
+          - audit
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        currency:
+          type:
+          - string
+          - 'null'
+          pattern: ^[A-Z]{3}$
+      required:
+      - kind
+      - from
+      - to
+      - currency
+    ExportStatus:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          enum:
+          - queued
+          - processing
+          - ready
+          - failed
+          - expired
+        download_url:
+          type:
+          - string
+          - 'null'
+          format: uri
+        expires_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - id
+      - status
+      - download_url
+      - expires_at
+    Health:
+      type: object
+      additionalProperties: false
+      properties:
+        shop_id:
+          type: string
+          format: uuid
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Integration'
+        eligible_keys:
+          type: integer
+          minimum: 0
+        expected_keys:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        as_of:
+          type: string
+          format: date-time
+      required:
+      - shop_id
+      - sources
+      - eligible_keys
+      - expected_keys
+      - as_of
+    Revocation:
+      type: object
+      additionalProperties: false
+      properties:
+        integration_id:
+          type: string
+          format: uuid
+        state:
+          const: revoked
+        revoked_at:
+          type: string
+          format: date-time
+      required:
+      - integration_id
+      - state
+      - revoked_at

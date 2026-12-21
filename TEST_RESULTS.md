@@ -1,0 +1,14 @@
+# Test results
+
+## 2026-12-21 — foundation checkpoint
+
+- `pnpm install --ignore-scripts --config.network-concurrency=1`: PASS.
+- `pnpm typecheck`: PASS.
+- `pnpm build`: PASS.
+- `pnpm test`: PASS, 1 file / 2 tests.
+- Runtime smoke test: PASS; `/health` returned `status=ok`, and demo `/api/v1/session` returned the synthetic tenant.
+- SG-01 deterministic evaluator: PASS, 3 tests covering the blueprint fixture, stale/incomplete data, and threshold/approval boundaries.
+- Shopify boundary tests: PASS, GraphQL domain validation/retry and webhook fingerprint coverage.
+- Dashboard rendering test: PASS, title, demo disclosure, and verified-loss separation present.
+- Current suite: 4 files / 9 tests passing.
+- Current suite after local rule, finance, and persistence work: 8 files / 16 tests passing.

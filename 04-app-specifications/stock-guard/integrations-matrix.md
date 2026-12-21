@@ -1,0 +1,15 @@
+# StockGuard — integration matrix
+
+Baseline Shopify Admin GraphQL 2026-10, verified documentation 2026-12-21. Pin version and test current schema. Candidate topics must be validated against pinned webhook enum; scopes requiring Shopify approval and merchant staff permission are gates. External API access is not assumed. Cadence is scheduler target, not a vendor SLA.
+
+| Source | Read authorization / scopes | Resource / endpoint / candidate topic | Cadence | Constraints and fallback |
+| --- | --- | --- | --- | --- |
+| Shopify GraphQL 2026-10 | read_inventory, read_products, read_locations; optional read_orders with protected data approval | inventoryItems / inventoryLevels / quantities, variants, locations; candidate INVENTORY_LEVELS_UPDATE, PRODUCTS_UPDATE | Bulk baseline; webhook wake-up + paged point read + scheduled anti-entropy | Cost bucket per app-shop; compare named quantity states, no writes. |
+| WMS/3PL CSV (MVP) | Authorized upload; no OAuth | Manifest, warehouse, SKU, ATP/on-hand, reserved, complete as-of rows | Scheduled export or upload; daily minimum; merchant cadence | Schema preview, SHA, UOM/location mapping, terminal marker. |
+| eBay API candidate | Seller OAuth least privilege approved by provider | Sell Inventory GET /sell/inventory/v1/inventory_item/{sku}, offers and location | Poll 15–60 min if quota allows; CSV fallback | API-managed inventory may not represent all listings; https://developer.ebay.com/api-docs/sell/inventory/overview.html |
+| Amazon SP-API later | Approved selling partner role + seller authorization | Listings/Reports and FBA Inventory where eligible; endpoint/role verification in sandbox | Report availability; poll after completion | FBA and merchant fulfilled distinct; quota/regions. |
+| Walmart / TikTok Shop | Seller partner access; region eligibility check | Authorized inventory/listing export or approved read API following contract spike | Report fallback; polling only after certification | Listing availability vs physical ATP; not universal access. |
+| NetSuite / Cin7 / Katana / Odoo | Read-only API/service user; exact vendor contract verified | Location inventory, reservations, item ID and state or agreed export | Provider constrained cadence | No implicit source-state equivalence, each adapter contract tested. |
+
+**Connector acceptance:** merchant authorization and source terms; documented scopes; real installed or sandbox access; sample normal, retry, pagination, token revoke, malformed row, partial manifest and watermark recovery; map source semantics; confirm enabled rules. Never enable unsupported capability; CSV fallback with known latency.
+[Access scopes](https://shopify.dev/docs/api/usage/access-scopes) · [API cost limits](https://shopify.dev/docs/apps/build/apis/graphql-admin/rate-limits) · [Bulk](https://shopify.dev/docs/apps/build/apis/graphql-admin/bulk-operations/queries) · [Protected data](https://shopify.dev/docs/apps/launch/protected-customer-data) · [Shared framework](../../01-shared-platform-architecture/integration-connectors-framework.md).
