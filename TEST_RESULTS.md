@@ -15,4 +15,7 @@
 - Current suite after SG-07–SG-14 evaluator coverage: 8 files / 20 tests passing.
 - Current suite after PostgreSQL/Redis adapters, case lifecycle, and merchant pages: 10 files / 22 tests passing.
 - Runtime smoke test on `http://localhost:3420`: `/health`, `/dashboard`, `/onboarding`, `/reports`, and `/settings` all returned HTTP 200.
+- UI expansion smoke test: 22 declared module/detail routes returned HTTP 200; dashboard contains grouped navigation, health metrics, demo disclosure, charts, risk table and action controls.
+- Deterministic demo dataset: 500 products, 1,000 variants, 3 locations, 90 days of observations, histories and outcomes; dataset tests passed.
+- Current suite: 11 files / 26 tests passing.
 - PostgreSQL and Redis integration execution: NOT RUN; neither service nor Docker is installed on this machine.
