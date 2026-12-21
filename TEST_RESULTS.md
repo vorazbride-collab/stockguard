@@ -12,3 +12,4 @@
 - Dashboard rendering test: PASS, title, demo disclosure, and verified-loss separation present.
 - Current suite: 4 files / 9 tests passing.
 - Current suite after local rule, finance, and persistence work: 8 files / 16 tests passing.
+- Current suite after SG-07–SG-14 evaluator coverage: 8 files / 20 tests passing.
