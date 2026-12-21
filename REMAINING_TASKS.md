@@ -2,13 +2,12 @@
 
 ## Implement locally without external credentials
 
-- Tenant-scoped persistence contracts and SQL migration baseline.
-- SG-02 through SG-06 and SG-15 evaluators plus rule registry.
-- CSV validation/import, mapping preview, duplicate detection and audit records.
-- Case lifecycle, notification dispatch contract and financial calculations.
-- Onboarding, empty/error/loading dashboard states, reports and settings routes.
+- PostgreSQL/Redis runtime integration tests and migration execution against live local services.
+- Mapping preview persistence and import audit records.
+- Durable case repository, notification dispatch and scheduled reports.
+- Full Polaris/App Bridge frontend and browser E2E coverage.
 - Security tests, integration tests, browser tests and coverage reporting.
-- Privacy policy, terms draft, help, FAQ, support and reviewer instructions.
+- Help, FAQ, support and reviewer instructions.
 
 ## Requires human-only or external access
 

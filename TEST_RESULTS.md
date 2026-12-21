@@ -13,3 +13,6 @@
 - Current suite: 4 files / 9 tests passing.
 - Current suite after local rule, finance, and persistence work: 8 files / 16 tests passing.
 - Current suite after SG-07–SG-14 evaluator coverage: 8 files / 20 tests passing.
+- Current suite after PostgreSQL/Redis adapters, case lifecycle, and merchant pages: 10 files / 22 tests passing.
+- Runtime smoke test on `http://localhost:3420`: `/health`, `/dashboard`, `/onboarding`, `/reports`, and `/settings` all returned HTTP 200.
+- PostgreSQL and Redis integration execution: NOT RUN; neither service nor Docker is installed on this machine.

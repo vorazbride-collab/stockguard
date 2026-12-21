@@ -1,7 +1,7 @@
 import type { DiscrepancyCandidate, InventoryObservation, SkuLocationMap } from '../domain/inventory.js';
 
 export type TenantRecord = { id: string; shopDomain: string; createdAt: Date; revokedAt: Date | null };
-export type CaseRecord = DiscrepancyCandidate & { tenantId: string; status: 'open' | 'acknowledged' | 'investigating' | 'snoozed' | 'resolved' | 'false_positive'; version: number };
+export type CaseRecord = DiscrepancyCandidate & { id: string; tenantId: string; status: 'open' | 'acknowledged' | 'investigating' | 'snoozed' | 'resolved' | 'false_positive'; version: number };
 
 export interface InventoryRepository {
   saveObservation(observation: InventoryObservation): Promise<void>;
