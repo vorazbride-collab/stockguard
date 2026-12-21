@@ -18,4 +18,5 @@
 - UI expansion smoke test: 22 declared module/detail routes returned HTTP 200; dashboard contains grouped navigation, health metrics, demo disclosure, charts, risk table and action controls.
 - Deterministic demo dataset: 500 products, 1,000 variants, 3 locations, 90 days of observations, histories and outcomes; dataset tests passed.
 - Current suite: 11 files / 26 tests passing.
+- UI redesign smoke test: 22 routes returned HTTP 200; dashboard contains collapsed-sidebar preference, command palette, theme preference, compact grouped navigation, contextual tabs, attention queue and source-health sections.
 - PostgreSQL and Redis integration execution: NOT RUN; neither service nor Docker is installed on this machine.
