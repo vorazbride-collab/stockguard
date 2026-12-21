@@ -1,0 +1,6 @@
+apps/stockguard/node_modules/
+apps/stockguard/dist/
+*.log
+.env
+.env.*
+!.env.example
