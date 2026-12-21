@@ -1,5 +1,6 @@
 apps/stockguard/node_modules/
 apps/stockguard/dist/
+apps/stockguard/.data/
 *.log
 .env
 .env.*

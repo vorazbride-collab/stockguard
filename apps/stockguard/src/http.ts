@@ -3,6 +3,11 @@ import { dashboardHtml } from './ui/dashboard.js';
 import { integrationsHtml, onboardingHtml, reportsHtml, settingsHtml } from './ui/pages.js';
 import { discrepancyHtml, moduleHtml } from './ui/modules.js';
 import { demoDataset } from './demo/index.js';
+import { join } from 'node:path';
+import { LocalSqliteStore } from './persistence/sqlite.js';
+
+const localStore = new LocalSqliteStore(process.env.STOCKGUARD_DB_PATH ?? join(process.cwd(), '.data', 'stockguard.sqlite'));
+const DEMO_TENANT = 'demo-tenant';
 
 export function json(res: ServerResponse, status: number, body: unknown): void {
   const payload = JSON.stringify(body);
@@ -14,10 +19,30 @@ export function json(res: ServerResponse, status: number, body: unknown): void {
   res.end(payload);
 }
 
-export function route(req: IncomingMessage, res: ServerResponse, demoMode: boolean): void {
+export async function route(req: IncomingMessage, res: ServerResponse, demoMode: boolean): Promise<void> {
   const url = new URL(req.url ?? '/', 'http://localhost');
+  if (demoMode) localStore.seedDemoCases(DEMO_TENANT);
+  if (req.method === 'GET' && url.pathname === '/api/v1/reconciliation/runs') { json(res, 200, { runs: localStore.listScans(DEMO_TENANT) }); return; }
+  if (req.method === 'POST' && url.pathname === '/api/v1/reconciliation/runs') {
+    if (!demoMode) { json(res, 403, { error: 'LIVE_SOURCE_REQUIRED' }); return; }
+    const run = localStore.startScan(DEMO_TENANT);
+    const completed = localStore.completeScan(run.id, DEMO_TENANT, 3);
+    json(res, 201, { run: completed, execution: { source: 'isolated_demo_fixture', rulesEvaluated: 15, persisted: true } });
+    return;
+  }
+  const caseMatch = url.pathname.match(/^\/api\/v1\/cases\/([^/]+)(?:\/(transition|comments|events))?$/);
+  if (caseMatch) {
+    const caseId = decodeURIComponent(caseMatch[1]!);
+    if (req.method === 'GET' && !caseMatch[2]) { const record = localStore.getCase(caseId, DEMO_TENANT); if (!record) { json(res, 404, { error: 'CASE_NOT_FOUND' }); return; } json(res, 200, { case: record }); return; }
+    if (req.method === 'GET' && caseMatch[2] === 'events') { json(res, 200, { events: localStore.listEvents(caseId, DEMO_TENANT) }); return; }
+    const body = await readJson(req);
+    try {
+      if (req.method === 'POST' && caseMatch[2] === 'transition') { const record = localStore.transitionCase(caseId, DEMO_TENANT, Number(body.expectedVersion), String(body.status) as never, String(body.note ?? ''), String(body.actorId ?? 'demo-user')); json(res, 200, { case: record }); return; }
+      if (req.method === 'POST' && caseMatch[2] === 'comments') { json(res, 201, { event: localStore.addComment(caseId, DEMO_TENANT, String(body.note ?? ''), String(body.actorId ?? 'demo-user')) }); return; }
+    } catch (error) { const message = error instanceof Error ? error.message : 'REQUEST_FAILED'; json(res, message === 'CASE_NOT_FOUND' ? 404 : 409, { error: message }); return; }
+  }
   if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/dashboard')) {
-    const payload = dashboardHtml(demoMode, dashboardMetrics(demoMode));
+    const payload = dashboardHtml(demoMode, dashboardMetrics(demoMode)).replace('</body></html>', '<script>document.getElementById("scan")?.addEventListener("click",async(event)=>{event.stopImmediatePropagation();const button=event.currentTarget;button.disabled=true;button.textContent="Running scan…";const response=await fetch("/api/v1/reconciliation/runs",{method:"POST",headers:{"content-type":"application/json"},body:"{}"});const result=await response.json();button.disabled=false;button.textContent=response.ok?"Scan completed":"Run scan";if(response.ok){window.dispatchEvent(new CustomEvent("stockguard-scan-completed",{detail:result}))}else{window.alert(result.error||"Scan failed")}});</script></body></html>');
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-length': Buffer.byteLength(payload), 'cache-control': 'no-store' });
     res.end(payload);
     return;
@@ -41,6 +66,14 @@ export function route(req: IncomingMessage, res: ServerResponse, demoMode: boole
     return;
   }
   json(res, 404, { error: 'NOT_FOUND' });
+}
+
+async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  if (!chunks.length) return {};
+  const value: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  return value && typeof value === 'object' ? value as Record<string, unknown> : {};
 }
 
 function html(res: ServerResponse, payload: string): void {
