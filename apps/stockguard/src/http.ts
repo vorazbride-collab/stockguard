@@ -23,11 +23,11 @@ export function route(req: IncomingMessage, res: ServerResponse, demoMode: boole
     return;
   }
   if (req.method === 'GET' && (url.pathname === '/onboarding' || url.pathname === '/getting-started')) return html(res, onboardingHtml(demoMode));
-  if (req.method === 'GET' && url.pathname === '/integrations') return html(res, integrationsHtml());
-  if (req.method === 'GET' && url.pathname === '/reports') return html(res, reportsHtml());
-  if (req.method === 'GET' && url.pathname === '/settings') return html(res, settingsHtml());
-  if (req.method === 'GET' && url.pathname.startsWith('/discrepancy/')) return html(res, discrepancyHtml(url.pathname.split('/').at(-1) ?? 'unknown'));
-  if (req.method === 'GET' && ['/inventory-health','/inventory-explorer','/reconciliation','/discrepancies','/overselling','/stockouts','/sync-monitoring','/warehouses','/sku-mapping','/imports','/integrations','/alerts','/cases','/financial-impact','/analytics','/activity','/billing','/help'].includes(url.pathname)) return html(res, moduleHtml(url.pathname));
+  if (req.method === 'GET' && url.pathname === '/integrations') return html(res, integrationsHtml(demoMode));
+  if (req.method === 'GET' && url.pathname === '/reports') return html(res, reportsHtml(demoMode));
+  if (req.method === 'GET' && url.pathname === '/settings') return html(res, settingsHtml(demoMode));
+  if (req.method === 'GET' && url.pathname.startsWith('/discrepancy/')) return html(res, discrepancyHtml(url.pathname.split('/').at(-1) ?? 'unknown', demoMode));
+  if (req.method === 'GET' && ['/inventory-health','/inventory-explorer','/reconciliation','/discrepancies','/overselling','/stockouts','/sync-monitoring','/warehouses','/sku-mapping','/imports','/alerts','/cases','/financial-impact','/analytics','/activity','/billing','/help'].includes(url.pathname)) return html(res, moduleHtml(url.pathname, demoMode));
   if (req.method === 'GET' && url.pathname === '/health') {
     json(res, 200, { status: 'ok', service: 'stockguard', demoMode });
     return;

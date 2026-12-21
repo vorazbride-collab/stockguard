@@ -9,3 +9,5 @@ SG-01 through SG-15 deterministic evaluator paths, CSV validation, financial sep
 The targeted UX/onboarding pass is now browser-verified on the live server at `http://localhost:3420/dashboard`: accordion groups are closed by default and enforce one-open-at-a-time behavior; onboarding is a 7-step wizard; integrations use honest connection states; theme/sidebar preferences persist; the command palette opens; and the browser console is clean. Light, dark, and 390px mobile screenshots were captured. The live tab is left open on the dashboard.
 
 PostgreSQL/Redis live integration and Shopify live testing remain unverified because local services/credentials are unavailable. Full Playwright matrix automation is still a follow-up; this pass used the available browser automation directly for the critical UX regression checks.
+
+The application-wide navigation fix is complete: `apps/stockguard/src/ui/app-shell.ts` now owns the reusable sidebar, header, breadcrumbs, active-route logic, accordion behavior and shell styling. `modules.ts` and `pages.ts` use it instead of standalone templates. The live page left open for review is `http://localhost:3420/inventory-health`.

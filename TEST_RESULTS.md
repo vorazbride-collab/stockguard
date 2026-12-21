@@ -31,3 +31,14 @@
 - Responsive browser check: PASS at 390x844; collapsed rail, responsive metric cards, controls, contextual tabs, and setup widget rendered in the live page.
 - Regression marker: PASS. The live dashboard contained StockGuard branding, grouped navigation, inventory health trends, attention queue, source health, and no legacy `Fresh mapped coverage` text.
 - Screenshots captured from the running browser: light dashboard, dark dashboard, and 390px mobile dashboard.
+
+## 2026-12-21 — application-wide shared navigation verification
+
+- Root cause confirmed: `dashboard.ts` was the only renderer with the modern application shell; `modules.ts` and `pages.ts` emitted independent standalone documents with legacy navigation.
+- Shared shell migration: PASS. Dashboard, inventory modules, discrepancies, onboarding, integrations, reports, settings, billing and help now render through reusable `app-shell.ts`.
+- Browser route sweep: PASS across dashboard, Inventory Health, Explorer, Warehouses, SKU Mapping, Discrepancies, discrepancy detail, Cases, Analytics, Reports, Settings, Getting Started, Integrations, Billing and Help.
+- Route state: PASS. The current URL opens the containing accordion, selects the exact submenu, updates breadcrumbs, and dashboard starts with all groups closed.
+- Interaction state: PASS. Manually closing the active accordion leaves its parent highlighted; browser back/forward preserves the correct page and active navigation.
+- Shared persistence: PASS. Light/dark theme and sidebar collapse state persist across refresh; browser console reported no errors or warnings.
+- Legacy layout regression: PASS. No standalone `← Overview` navigation remains on tested internal routes.
+- Visual evidence: live Inventory Health screenshot captured with the persistent sidebar and Inventory group active.
