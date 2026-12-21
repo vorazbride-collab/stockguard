@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { dashboardHtml } from './ui/dashboard.js';
-import { onboardingHtml, reportsHtml, settingsHtml } from './ui/pages.js';
+import { integrationsHtml, onboardingHtml, reportsHtml, settingsHtml } from './ui/pages.js';
 import { discrepancyHtml, moduleHtml } from './ui/modules.js';
 import { demoDataset } from './demo/index.js';
 
@@ -22,7 +22,8 @@ export function route(req: IncomingMessage, res: ServerResponse, demoMode: boole
     res.end(payload);
     return;
   }
-  if (req.method === 'GET' && url.pathname === '/onboarding') return html(res, onboardingHtml(demoMode));
+  if (req.method === 'GET' && (url.pathname === '/onboarding' || url.pathname === '/getting-started')) return html(res, onboardingHtml(demoMode));
+  if (req.method === 'GET' && url.pathname === '/integrations') return html(res, integrationsHtml());
   if (req.method === 'GET' && url.pathname === '/reports') return html(res, reportsHtml());
   if (req.method === 'GET' && url.pathname === '/settings') return html(res, settingsHtml());
   if (req.method === 'GET' && url.pathname.startsWith('/discrepancy/')) return html(res, discrepancyHtml(url.pathname.split('/').at(-1) ?? 'unknown'));
