@@ -5,6 +5,7 @@ import { discrepancyHtml, moduleHtml } from './ui/modules.js';
 import { demoDataset } from './demo/index.js';
 import { join } from 'node:path';
 import { LocalSqliteStore } from './persistence/sqlite.js';
+import { InventoryCsvError, parseInventoryCsv } from './imports/inventory-csv.js';
 
 const localStore = new LocalSqliteStore(process.env.STOCKGUARD_DB_PATH ?? join(process.cwd(), '.data', 'stockguard.sqlite'));
 const DEMO_TENANT = 'demo-tenant';
@@ -23,6 +24,25 @@ export async function route(req: IncomingMessage, res: ServerResponse, demoMode:
   const url = new URL(req.url ?? '/', 'http://localhost');
   if (demoMode) localStore.seedDemoCases(DEMO_TENANT);
   if (req.method === 'GET' && url.pathname === '/api/v1/reconciliation/runs') { json(res, 200, { runs: localStore.listScans(DEMO_TENANT) }); return; }
+  if (req.method === 'GET' && url.pathname === '/api/v1/imports') { json(res, 200, { imports: localStore.listImports(DEMO_TENANT) }); return; }
+  if (req.method === 'GET' && url.pathname === '/api/v1/inventory') { json(res, 200, { inventory: localStore.listInventory(DEMO_TENANT) }); return; }
+  if (req.method === 'POST' && url.pathname === '/api/v1/imports') {
+    if (!demoMode) { json(res, 403, { error: 'AUTHENTICATION_REQUIRED' }); return; }
+    try {
+      const body = await readJson(req);
+      const filename = String(body.filename ?? 'inventory.csv');
+      const source = String(body.source ?? 'warehouse_csv');
+      const csv = String(body.csv ?? '');
+      if (!csv.trim()) { json(res, 400, { error: 'CSV_REQUIRED' }); return; }
+      const rows = parseInventoryCsv(csv);
+      const record = localStore.saveInventoryImport(DEMO_TENANT, filename, source, rows.map((row) => ({ ...row, sourceTimestamp: row.sourceTimestamp.toISOString() })));
+      json(res, 201, { import: record, preview: rows.slice(0, 10), persisted: true });
+    } catch (error) {
+      if (error instanceof InventoryCsvError) { json(res, 422, { error: error.code, message: error.message, row: error.row, column: error.column }); return; }
+      json(res, 400, { error: error instanceof Error ? error.message : 'IMPORT_FAILED' });
+    }
+    return;
+  }
   if (req.method === 'POST' && url.pathname === '/api/v1/reconciliation/runs') {
     if (!demoMode) { json(res, 403, { error: 'LIVE_SOURCE_REQUIRED' }); return; }
     const run = localStore.startScan(DEMO_TENANT);

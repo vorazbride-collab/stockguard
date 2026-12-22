@@ -5,6 +5,8 @@ import type { CaseRecord } from './contracts.js';
 
 export type CaseEvent = { id: number; caseId: string; actorId: string; eventType: string; note: string; occurredAt: string };
 export type ScanRun = { id: string; tenantId: string; status: 'running' | 'completed' | 'failed'; startedAt: string; completedAt: string | null; discrepancyCount: number; error: string | null };
+export type InventoryImport = { id: string; tenantId: string; filename: string; source: string; status: 'validated' | 'imported' | 'failed'; rowCount: number; error: string | null; createdAt: string };
+export type InventoryRow = { sku: string; locationId: string; available: number; sourceTimestamp: string };
 
 export class LocalSqliteStore {
   private readonly db: DatabaseSync;
@@ -19,6 +21,10 @@ export class LocalSqliteStore {
       create table if not exists cases (id text primary key, tenant_id text not null references tenants(id), rule_id text not null, fingerprint text not null, severity text not null, status text not null, estimated_exposure_minor integer, currency text, version integer not null default 1, evidence_json text not null, updated_at text not null);
       create table if not exists case_events (id integer primary key autoincrement, case_id text not null references cases(id), actor_id text not null, event_type text not null, note text not null, occurred_at text not null);
       create table if not exists merchant_settings (tenant_id text primary key references tenants(id), settings_json text not null, updated_at text not null);
+      create table if not exists inventory_imports (id text primary key, tenant_id text not null references tenants(id), filename text not null, source text not null, status text not null, row_count integer not null default 0, error text, created_at text not null);
+      create table if not exists inventory_observations (id integer primary key autoincrement, import_id text not null references inventory_imports(id), tenant_id text not null references tenants(id), sku text not null, location_id text not null, available integer not null, source_timestamp text not null);
+      create index if not exists inventory_imports_tenant_idx on inventory_imports(tenant_id, created_at desc);
+      create index if not exists inventory_observations_scope_idx on inventory_observations(tenant_id, sku, location_id, source_timestamp desc);
       create index if not exists cases_tenant_status_idx on cases(tenant_id, status);
       create index if not exists case_events_case_idx on case_events(case_id, occurred_at);
     `);
@@ -56,6 +62,24 @@ export class LocalSqliteStore {
 
   getScan(id: string, tenantId: string): ScanRun | null { return (this.db.prepare('select id, tenant_id as tenantId, status, started_at as startedAt, completed_at as completedAt, discrepancy_count as discrepancyCount, error from reconciliation_runs where id=? and tenant_id=?').get(id, tenantId) as ScanRun | undefined) ?? null; }
   listScans(tenantId: string): ScanRun[] { return this.db.prepare('select id, tenant_id as tenantId, status, started_at as startedAt, completed_at as completedAt, discrepancy_count as discrepancyCount, error from reconciliation_runs where tenant_id=? order by started_at desc').all(tenantId) as unknown as ScanRun[]; }
+
+  saveInventoryImport(tenantId: string, filename: string, source: string, rows: InventoryRow[]): InventoryImport {
+    this.ensureTenant(tenantId);
+    const id = `import-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    const createdAt = new Date().toISOString();
+    this.db.exec('begin');
+    try {
+      this.db.prepare('insert into inventory_imports (id, tenant_id, filename, source, status, row_count, created_at) values (?, ?, ?, ?, \'imported\', ?, ?)').run(id, tenantId, filename, source, rows.length, createdAt);
+      const insert = this.db.prepare('insert into inventory_observations (import_id, tenant_id, sku, location_id, available, source_timestamp) values (?, ?, ?, ?, ?, ?)');
+      for (const row of rows) insert.run(id, tenantId, row.sku, row.locationId, row.available, row.sourceTimestamp);
+      this.db.exec('commit');
+    } catch (error) { this.db.exec('rollback'); throw error; }
+    return this.getImport(id, tenantId)!;
+  }
+
+  getImport(id: string, tenantId: string): InventoryImport | null { return (this.db.prepare('select id, tenant_id as tenantId, filename, source, status, row_count as rowCount, error, created_at as createdAt from inventory_imports where id=? and tenant_id=?').get(id, tenantId) as InventoryImport | undefined) ?? null; }
+  listImports(tenantId: string): InventoryImport[] { return this.db.prepare('select id, tenant_id as tenantId, filename, source, status, row_count as rowCount, error, created_at as createdAt from inventory_imports where tenant_id=? order by created_at desc').all(tenantId) as unknown as InventoryImport[]; }
+  listInventory(tenantId: string): InventoryRow[] { return this.db.prepare('select sku, location_id as locationId, available, source_timestamp as sourceTimestamp from inventory_observations where tenant_id=? order by source_timestamp desc').all(tenantId) as unknown as InventoryRow[]; }
 
   getCase(id: string, tenantId: string): CaseRecord | null {
     const row = this.db.prepare('select id, tenant_id as tenantId, rule_id as ruleId, fingerprint, severity, status, estimated_exposure_minor as estimatedExposureMinor, currency, version, evidence_json as evidenceJson from cases where id=? and tenant_id=?').get(id, tenantId) as (Omit<CaseRecord, 'evidence'> & { evidenceJson: string }) | undefined;
