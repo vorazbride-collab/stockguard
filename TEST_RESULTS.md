@@ -19,6 +19,10 @@ Audit date: 2026-12-22.
 | Security scan | INCOMPLETE | `pnpm audit --audit-level high` did not return within the network window and was stopped; no clean audit result is claimed. |
 | Route/API smoke | PASS for reachability only | 24 routes returned locally; reachability is not treated as feature completion. |
 | Settings persistence smoke | PASS | On rebuilt server port 3424, GET returned 2, PUT saved 7, and a second GET returned 7 with `persisted: true`. |
+| Encrypted session storage | PASS | AES-256-GCM round-trip and wrong-secret rejection covered by `src/shopify/sessions.test.ts`. |
+| Production service fail-closed config | PASS | Production configuration rejects missing `DATABASE_URL` and `REDIS_URL`. |
+| Live Redis worker | NOT RUN / BLOCKED | Worker is wired to the existing Redis queue adapter but no Redis endpoint is available. |
+| Live PostgreSQL migration/RLS | NOT RUN / BLOCKED | Migration source is updated, but no PostgreSQL endpoint is available for execution. |
 
 ## Runtime database evidence
 

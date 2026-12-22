@@ -51,3 +51,17 @@ Each area is scored against explicit auditable requirements, not screen count. A
 ## Suitability decision
 
 Not suitable for real merchants. It is suitable for continued local development, fixture testing and UX review only. It must not be marketed as connected to Shopify, used for financial decisions, or installed by a merchant until P0 gates pass.
+
+## Infrastructure blocker checklist — 2026-12-22
+
+| Blocker | Status | Required action | Responsible party | Verification evidence |
+|---|---|---|---|---|
+| PostgreSQL production service | BLOCKED | Provision a no-charge development PostgreSQL endpoint or approve a provider plan | Founder | No live `DATABASE_URL`; local migration not executable |
+| Redis production service | BLOCKED | Provision a no-charge development Redis endpoint or approve a provider plan | Founder | No live `REDIS_URL`; worker wiring is present but untested against Redis |
+| Railway project billing | BLOCKED | Choose a provider with available free credits or approve Railway upgrade | Founder | Railway dashboard shows Trial Ended |
+| PostgreSQL schema/RLS | IMPLEMENTED | Run `pnpm migrate` against the provisioned database and execute isolation tests | Engineering + founder endpoint | Migration includes `pgcrypto`, session table and tenant RLS policies |
+| Redis worker lifecycle | IMPLEMENTED | Supply `REDIS_URL`, start production service and verify enqueue/dequeue | Engineering + founder endpoint | Production config requires Redis; worker starts after successful Redis ping |
+| Shopify token persistence | IMPLEMENTED | Supply `SHOPIFY_SESSION_KEY` and run callback with PostgreSQL | Engineering + founder secrets | AES-256-GCM module tested; callback saves encrypted session when dependencies exist |
+| Tenant auth middleware | NOT STARTED | Implement signed merchant session lookup and tenant context before live routes | Engineering | Current merchant routes remain login-gated |
+| Public HTTPS endpoint | BLOCKED | Deploy to a provider with usable free credits and record verified URL | Founder + engineering | Local tunnel attempts failed; Shopify form still has placeholder URL |
+

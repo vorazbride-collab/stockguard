@@ -28,6 +28,7 @@ Phase 1 remains in progress. A comprehensive source/runtime audit was completed 
 - `REMAINING_DEVELOPMENT_PLAN.md` orders P0–P3 work and dependencies.
 - `TEST_RESULTS.md` records 12 test files / 29 passing tests, route/API evidence and blocked integration/security checks.
 - Current decision: development/demo only; not suitable for real merchants or App Store submission.
+- Infrastructure hardening added: PostgreSQL migration now includes encrypted Shopify session storage and tenant RLS policies; production configuration requires both `DATABASE_URL` and `REDIS_URL`; Redis worker lifecycle is wired into the server. These changes are source-verified but not live-service verified.
 
 ## Next verified milestone
 
