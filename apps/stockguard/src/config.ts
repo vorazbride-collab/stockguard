@@ -3,6 +3,9 @@ export type AppConfig = {
   port: number;
   demoMode: boolean;
   databaseUrl?: string;
+  shopifyApiKey?: string;
+  shopifyApiSecret?: string;
+  appUrl?: string;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -21,11 +24,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (nodeEnv === 'production' && demoMode) {
     throw new Error('DEMO_MODE must be false in production');
   }
+  if (nodeEnv === 'production' && !env.DATABASE_URL) {
+    throw new Error('DATABASE_URL is required in production');
+  }
 
   return {
     nodeEnv,
     port,
     demoMode,
     ...(env.DATABASE_URL ? { databaseUrl: env.DATABASE_URL } : {})
+    , ...(env.SHOPIFY_API_KEY ? { shopifyApiKey: env.SHOPIFY_API_KEY } : {})
+    , ...(env.SHOPIFY_API_SECRET ? { shopifyApiSecret: env.SHOPIFY_API_SECRET } : {})
+    , ...(env.APP_URL ? { appUrl: env.APP_URL.replace(/\/$/u, '') } : {})
   };
 }

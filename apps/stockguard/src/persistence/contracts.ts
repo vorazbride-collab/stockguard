@@ -38,4 +38,50 @@ create table if not exists inventory_observations (
   unique (tenant_id, shop_id, sku, location_id, source, observed_at)
 );
 create index if not exists inventory_observations_scope_idx on inventory_observations (tenant_id, shop_id, sku, location_id, observed_at desc);
+create table if not exists inventory_imports (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null references tenants(id),
+  filename text not null,
+  source text not null,
+  status text not null,
+  row_count integer not null default 0,
+  error text,
+  created_at timestamptz not null default now()
+);
+create table if not exists reconciliation_runs (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null references tenants(id),
+  status text not null,
+  started_at timestamptz not null default now(),
+  completed_at timestamptz,
+  discrepancy_count integer not null default 0,
+  error text
+);
+create table if not exists cases (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null references tenants(id),
+  rule_id text not null,
+  fingerprint text not null,
+  severity text not null,
+  status text not null,
+  estimated_exposure_minor bigint,
+  currency text,
+  version integer not null default 1,
+  evidence_json jsonb not null,
+  updated_at timestamptz not null default now(),
+  unique (tenant_id, fingerprint)
+);
+create table if not exists case_events (
+  id uuid primary key default gen_random_uuid(),
+  case_id uuid not null references cases(id),
+  actor_id text not null,
+  event_type text not null,
+  note text not null,
+  occurred_at timestamptz not null default now()
+);
+create table if not exists merchant_settings (
+  tenant_id uuid primary key references tenants(id),
+  settings_json jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
 `;

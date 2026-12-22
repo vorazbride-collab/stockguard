@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { dashboardHtml } from './ui/dashboard.js';
-import { integrationsHtml, onboardingHtml, reportsHtml, settingsHtml } from './ui/pages.js';
+import { integrationsHtml, loginRequiredHtml, onboardingHtml, reportsHtml, settingsHtml } from './ui/pages.js';
 import { discrepancyHtml, moduleHtml } from './ui/modules.js';
 import { demoDataset } from './demo/index.js';
 import { join } from 'node:path';
@@ -61,6 +61,8 @@ export async function route(req: IncomingMessage, res: ServerResponse, demoMode:
       if (req.method === 'POST' && caseMatch[2] === 'comments') { json(res, 201, { event: localStore.addComment(caseId, DEMO_TENANT, String(body.note ?? ''), String(body.actorId ?? 'demo-user')) }); return; }
     } catch (error) { const message = error instanceof Error ? error.message : 'REQUEST_FAILED'; json(res, message === 'CASE_NOT_FOUND' ? 404 : 409, { error: message }); return; }
   }
+  const merchantRoutes = new Set(['/','/dashboard','/integrations','/imports','/inventory-health','/inventory-explorer','/reconciliation','/discrepancies','/overselling','/stockouts','/sync-monitoring','/warehouses','/sku-mapping','/alerts','/cases','/financial-impact','/analytics','/activity','/billing','/help','/settings']);
+  if (!demoMode && req.method === 'GET' && merchantRoutes.has(url.pathname)) { return html(res, loginRequiredHtml('No authenticated merchant session is available.')); }
   if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/dashboard')) {
     const payload = dashboardHtml(demoMode, dashboardMetrics(demoMode)).replace('</body></html>', '<script>document.getElementById("scan")?.addEventListener("click",async(event)=>{event.stopImmediatePropagation();const button=event.currentTarget;button.disabled=true;button.textContent="Running scan…";const response=await fetch("/api/v1/reconciliation/runs",{method:"POST",headers:{"content-type":"application/json"},body:"{}"});const result=await response.json();button.disabled=false;button.textContent=response.ok?"Scan completed":"Run scan";if(response.ok){window.dispatchEvent(new CustomEvent("stockguard-scan-completed",{detail:result}))}else{window.alert(result.error||"Scan failed")}});</script></body></html>');
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-length': Buffer.byteLength(payload), 'cache-control': 'no-store' });
@@ -84,6 +86,16 @@ export async function route(req: IncomingMessage, res: ServerResponse, demoMode:
     }
     json(res, 200, { mode: 'demo', tenant: { id: 'demo-tenant', name: 'Demo Merchant' } });
     return;
+  }
+  if (req.method === 'GET' && url.pathname === '/auth/login-required') { return html(res, loginRequiredHtml(url.searchParams.get('reason') ?? undefined)); }
+  if (req.method === 'GET' && url.pathname === '/auth/shopify/install') {
+    if (!process.env.SHOPIFY_API_KEY || !process.env.SHOPIFY_API_SECRET || !process.env.APP_URL) { return html(res, loginRequiredHtml('Configure the Shopify app credentials before starting installation.')); }
+    const shop = url.searchParams.get('shop') ?? '';
+    if (!/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/u.test(shop)) { json(res, 400, { error: 'INVALID_SHOP_DOMAIN' }); return; }
+    const redirectUri = `${process.env.APP_URL.replace(/\/$/u, '')}/auth/shopify/callback`;
+    const scopes = 'read_products,read_inventory,read_locations';
+    const installUrl = `https://${shop}/admin/oauth/authorize?client_id=${encodeURIComponent(process.env.SHOPIFY_API_KEY)}&scope=${encodeURIComponent(scopes)}&redirect_uri=${encodeURIComponent(redirectUri)}`;
+    res.writeHead(302, { location: installUrl }); res.end(); return;
   }
   json(res, 404, { error: 'NOT_FOUND' });
 }
