@@ -7,9 +7,12 @@ import { join } from 'node:path';
 import { LocalSqliteStore } from './persistence/sqlite.js';
 import { InventoryCsvError, parseInventoryCsv } from './imports/inventory-csv.js';
 import { buildInstallUrl, createOAuthState, exchangeCodeForToken, verifyOAuthState, validateShopDomain } from './shopify/oauth.js';
+import { saveShopifySession } from './shopify/sessions.js';
+import type { Pool } from 'pg';
 
 const localStore = new LocalSqliteStore(process.env.STOCKGUARD_DB_PATH ?? join(process.cwd(), '.data', 'stockguard.sqlite'));
 const DEMO_TENANT = 'demo-tenant';
+type RouteDependencies = { postgresPool?: Pool | undefined };
 
 export function json(res: ServerResponse, status: number, body: unknown): void {
   const payload = JSON.stringify(body);
@@ -21,7 +24,7 @@ export function json(res: ServerResponse, status: number, body: unknown): void {
   res.end(payload);
 }
 
-export async function route(req: IncomingMessage, res: ServerResponse, demoMode: boolean): Promise<void> {
+export async function route(req: IncomingMessage, res: ServerResponse, demoMode: boolean, dependencies: RouteDependencies = {}): Promise<void> {
   const url = new URL(req.url ?? '/', 'http://localhost');
   if (demoMode) localStore.seedDemoCases(DEMO_TENANT);
   if (req.method === 'GET' && url.pathname === '/api/v1/reconciliation/runs') { json(res, 200, { runs: localStore.listScans(DEMO_TENANT) }); return; }
@@ -116,8 +119,10 @@ export async function route(req: IncomingMessage, res: ServerResponse, demoMode:
       verifyOAuthState(state, process.env.SHOPIFY_API_SECRET);
       const code = url.searchParams.get('code') ?? '';
       if (!code) { json(res, 400, { error: 'OAUTH_CODE_REQUIRED' }); return; }
-      await exchangeCodeForToken(shop, code, { apiKey: process.env.SHOPIFY_API_KEY, apiSecret: process.env.SHOPIFY_API_SECRET, appUrl: process.env.APP_URL });
-      json(res, 503, { error: 'SHOPIFY_CONNECTION_STORAGE_REQUIRED', message: 'OAuth succeeded, but secure merchant-session persistence must be configured before installation can complete.' });
+      const token = await exchangeCodeForToken(shop, code, { apiKey: process.env.SHOPIFY_API_KEY, apiSecret: process.env.SHOPIFY_API_SECRET, appUrl: process.env.APP_URL });
+      if (!dependencies.postgresPool || !process.env.SHOPIFY_SESSION_KEY) { json(res, 503, { error: 'SHOPIFY_CONNECTION_STORAGE_REQUIRED', message: 'OAuth succeeded, but PostgreSQL session storage and SHOPIFY_SESSION_KEY are required.' }); return; }
+      const tenantId = await saveShopifySession(dependencies.postgresPool, shop, token.accessToken, token.scope, process.env.SHOPIFY_SESSION_KEY);
+      json(res, 200, { connected: true, tenantId, shop });
     } catch (error) { json(res, 400, { error: error instanceof Error ? error.message : 'OAUTH_CALLBACK_FAILED' }); }
     return;
   }

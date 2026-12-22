@@ -18,6 +18,7 @@ export interface CaseRepository {
 }
 
 export const POSTGRES_MIGRATION_BASELINE = `
+create extension if not exists pgcrypto;
 create table if not exists tenants (
   id uuid primary key,
   shop_domain text not null unique,
@@ -84,4 +85,39 @@ create table if not exists merchant_settings (
   settings_json jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now()
 );
+create table if not exists shopify_sessions (
+  tenant_id uuid primary key references tenants(id),
+  shop_domain text not null unique references tenants(shop_domain),
+  encrypted_access_token text not null,
+  scope text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table tenants enable row level security;
+alter table inventory_observations enable row level security;
+alter table inventory_imports enable row level security;
+alter table reconciliation_runs enable row level security;
+alter table cases enable row level security;
+alter table case_events enable row level security;
+alter table merchant_settings enable row level security;
+alter table shopify_sessions enable row level security;
+create or replace function stockguard_current_tenant() returns uuid language sql stable as $$
+  select nullif(current_setting('app.tenant_id', true), '')::uuid
+$$;
+drop policy if exists tenants_isolation on tenants;
+drop policy if exists inventory_observations_isolation on inventory_observations;
+drop policy if exists inventory_imports_isolation on inventory_imports;
+drop policy if exists reconciliation_runs_isolation on reconciliation_runs;
+drop policy if exists cases_isolation on cases;
+drop policy if exists case_events_isolation on case_events;
+drop policy if exists merchant_settings_isolation on merchant_settings;
+drop policy if exists shopify_sessions_isolation on shopify_sessions;
+create policy tenants_isolation on tenants using (id = stockguard_current_tenant());
+create policy inventory_observations_isolation on inventory_observations using (tenant_id = stockguard_current_tenant());
+create policy inventory_imports_isolation on inventory_imports using (tenant_id = stockguard_current_tenant());
+create policy reconciliation_runs_isolation on reconciliation_runs using (tenant_id = stockguard_current_tenant());
+create policy cases_isolation on cases using (tenant_id = stockguard_current_tenant());
+create policy case_events_isolation on case_events using (case_id in (select id from cases where tenant_id = stockguard_current_tenant()));
+create policy merchant_settings_isolation on merchant_settings using (tenant_id = stockguard_current_tenant());
+create policy shopify_sessions_isolation on shopify_sessions using (tenant_id = stockguard_current_tenant());
 `;

@@ -12,4 +12,9 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ NODE_ENV: 'production', PORT: '3000', DEMO_MODE: 'true' }))
       .toThrow('DEMO_MODE must be false in production');
   });
+
+  it('requires both production persistence services', () => {
+    expect(() => loadConfig({ NODE_ENV: 'production', PORT: '3000', DEMO_MODE: 'false', DATABASE_URL: 'postgres://localhost/db' }))
+      .toThrow('REDIS_URL is required in production');
+  });
 });
