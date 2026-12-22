@@ -17,7 +17,7 @@ This audit reflects the current local implementation after the persistent develo
 | Onboarding | `/getting-started` | Seven-step wizard, local progress | Partial | No persisted step completion or real source checks | Demo-only | Bind steps to stored tenant state and successful operations. |
 | Reports / exports | `/reports`, module Export | Static report content and feedback | Partial | No generated downloadable files | Demo-only | Implement CSV/XLSX report endpoints and verify contents. |
 | Alerts / automations | `/alerts` | Static module rows | None | No durable notification rules/dispatch | Missing implementation | Requires preferences, scheduler/queue and local mail testing. |
-| Shopify integration | Shopify utilities | GraphQL/retry/HMAC utilities | No install UI | No live OAuth/session/webhook router | Credential-blocked | Requires Shopify Partner/development-store authorization. |
+| Shopify integration | Shopify utilities and `/auth/shopify/install` | GraphQL/retry/HMAC utilities plus signed OAuth state, install redirect and callback token exchange | Partial | Token persistence/session repository and webhook router remain | Partially implemented / credential-blocked | OAuth URL and cookie smoke-tested with a local fixture; live app credentials and secure persistence remain. |
 | Authentication / authorization | all non-demo routes | Demo session endpoint only | None | No authenticated session middleware | Missing implementation | Production blocker. |
 | PostgreSQL / Redis | infrastructure | Adapters and queue utilities exist | N/A | Not connected; services absent locally | Blocked by infrastructure | Docker, PostgreSQL, Redis and psql are not installed/running. |
 
@@ -27,6 +27,7 @@ This audit reflects the current local implementation after the persistent develo
 - `pnpm test`: 11 files, 26 tests passed.
 - Native SQLite API smoke test: scan persisted as `completed`; SG-101 transitioned with version `1 → 2`; comment and two audit events persisted; CSV import persisted one observation and inventory query returned it.
 - Production boundary smoke test: non-demo routes show the Shopify authorization handoff; demo server exposes security headers; production configuration requires `DATABASE_URL` and attempts a PostgreSQL connection before listening.
+- Shopify OAuth smoke test: local install endpoint returned a 302 to the Shopify authorization URL with read-only scopes, HTTPS callback, and an HttpOnly/SameSite state cookie; 12 files / 29 tests pass.
 - Browser case workflow: SG-101 resolved using a real note field; audit timeline updated after reload; browser console had no new errors.
 
 ## Launch blockers

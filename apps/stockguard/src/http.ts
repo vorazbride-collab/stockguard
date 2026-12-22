@@ -6,6 +6,7 @@ import { demoDataset } from './demo/index.js';
 import { join } from 'node:path';
 import { LocalSqliteStore } from './persistence/sqlite.js';
 import { InventoryCsvError, parseInventoryCsv } from './imports/inventory-csv.js';
+import { buildInstallUrl, createOAuthState, exchangeCodeForToken, verifyOAuthState, validateShopDomain } from './shopify/oauth.js';
 
 const localStore = new LocalSqliteStore(process.env.STOCKGUARD_DB_PATH ?? join(process.cwd(), '.data', 'stockguard.sqlite'));
 const DEMO_TENANT = 'demo-tenant';
@@ -91,11 +92,24 @@ export async function route(req: IncomingMessage, res: ServerResponse, demoMode:
   if (req.method === 'GET' && url.pathname === '/auth/shopify/install') {
     if (!process.env.SHOPIFY_API_KEY || !process.env.SHOPIFY_API_SECRET || !process.env.APP_URL) { return html(res, loginRequiredHtml('Configure the Shopify app credentials before starting installation.')); }
     const shop = url.searchParams.get('shop') ?? '';
-    if (!/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/u.test(shop)) { json(res, 400, { error: 'INVALID_SHOP_DOMAIN' }); return; }
-    const redirectUri = `${process.env.APP_URL.replace(/\/$/u, '')}/auth/shopify/callback`;
-    const scopes = 'read_products,read_inventory,read_locations';
-    const installUrl = `https://${shop}/admin/oauth/authorize?client_id=${encodeURIComponent(process.env.SHOPIFY_API_KEY)}&scope=${encodeURIComponent(scopes)}&redirect_uri=${encodeURIComponent(redirectUri)}`;
-    res.writeHead(302, { location: installUrl }); res.end(); return;
+    if (!validateShopDomain(shop)) { json(res, 400, { error: 'INVALID_SHOP_DOMAIN' }); return; }
+    const state = createOAuthState(shop, process.env.SHOPIFY_API_SECRET);
+    const installUrl = buildInstallUrl(shop, { apiKey: process.env.SHOPIFY_API_KEY, apiSecret: process.env.SHOPIFY_API_SECRET, appUrl: process.env.APP_URL }, state);
+    res.writeHead(302, { location: installUrl, 'set-cookie': [`stockguard_oauth_state=${state}; HttpOnly; SameSite=Lax; Secure; Max-Age=600; Path=/auth/shopify`] }); res.end(); return;
+  }
+  if (req.method === 'GET' && url.pathname === '/auth/shopify/callback') {
+    const shop = url.searchParams.get('shop') ?? '';
+    const state = url.searchParams.get('state') ?? '';
+    const cookie = req.headers.cookie?.split(';').map((part) => part.trim()).find((part) => part.startsWith('stockguard_oauth_state='))?.slice('stockguard_oauth_state='.length) ?? '';
+    if (!process.env.SHOPIFY_API_KEY || !process.env.SHOPIFY_API_SECRET || !process.env.APP_URL || !validateShopDomain(shop) || !state || state !== cookie) { json(res, 400, { error: 'INVALID_OAUTH_CALLBACK' }); return; }
+    try {
+      verifyOAuthState(state, process.env.SHOPIFY_API_SECRET);
+      const code = url.searchParams.get('code') ?? '';
+      if (!code) { json(res, 400, { error: 'OAUTH_CODE_REQUIRED' }); return; }
+      await exchangeCodeForToken(shop, code, { apiKey: process.env.SHOPIFY_API_KEY, apiSecret: process.env.SHOPIFY_API_SECRET, appUrl: process.env.APP_URL });
+      json(res, 503, { error: 'SHOPIFY_CONNECTION_STORAGE_REQUIRED', message: 'OAuth succeeded, but secure merchant-session persistence must be configured before installation can complete.' });
+    } catch (error) { json(res, 400, { error: error instanceof Error ? error.message : 'OAUTH_CALLBACK_FAILED' }); }
+    return;
   }
   json(res, 404, { error: 'NOT_FOUND' });
 }
