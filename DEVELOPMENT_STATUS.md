@@ -1,6 +1,6 @@
 # StockGuard development status
 
-Updated: 2026-12-21
+Updated: 2026-12-22
 
 Phase 1 is in progress. The blueprint repository has been verified and a TypeScript application foundation now exists at `apps/stockguard`. Foundation, Shopify boundaries, and the first inspectable demo dashboard are verified.
 
@@ -15,10 +15,11 @@ Phase 1 is in progress. The blueprint repository has been verified and a TypeScr
 
 ## Current blockers
 
-- No Shopify development-store credentials are available.
-- No PostgreSQL or Redis service has been provisioned.
-- A local Git checkpoint is now being established for verified work; no remote is configured.
+- Shopify Partner login is verified, but app creation is waiting for a public HTTPS App URL and redirect URL.
+- Cloudflare quick tunnel was attempted and blocked by the machine network policy; localtunnel was attempted but did not establish a URL.
+- No PostgreSQL or Redis service has been provisioned locally.
+- The development app remains available at `http://localhost:3420` and the local Git checkpoint is current.
 
 ## Next verified milestone
 
-Add the remaining SG-07 through SG-14 evaluators, then implement PostgreSQL/Redis adapters, case workflows, and browser-tested merchant flows.
+Obtain a permitted HTTPS development URL, configure the Shopify app, then implement the OAuth callback/session persistence and verify a development-store installation. Independent local work continues on PostgreSQL repositories, inventory reconciliation orchestration, and browser workflows.
