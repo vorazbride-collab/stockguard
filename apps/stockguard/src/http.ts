@@ -27,6 +27,16 @@ export async function route(req: IncomingMessage, res: ServerResponse, demoMode:
   if (req.method === 'GET' && url.pathname === '/api/v1/reconciliation/runs') { json(res, 200, { runs: localStore.listScans(DEMO_TENANT) }); return; }
   if (req.method === 'GET' && url.pathname === '/api/v1/imports') { json(res, 200, { imports: localStore.listImports(DEMO_TENANT) }); return; }
   if (req.method === 'GET' && url.pathname === '/api/v1/inventory') { json(res, 200, { inventory: localStore.listInventory(DEMO_TENANT) }); return; }
+  if (url.pathname === '/api/v1/settings' && (req.method === 'GET' || req.method === 'PUT')) {
+    if (!demoMode) { json(res, 403, { error: 'AUTHENTICATION_REQUIRED' }); return; }
+    try {
+      if (req.method === 'GET') { json(res, 200, { settings: localStore.getSettings(DEMO_TENANT), persisted: true }); return; }
+      const body = await readJson(req);
+      const settings = localStore.saveSettings(DEMO_TENANT, Number(body.atpDriftThreshold));
+      json(res, 200, { settings, persisted: true });
+    } catch (error) { json(res, 422, { error: error instanceof Error ? error.message : 'SETTINGS_UPDATE_FAILED' }); }
+    return;
+  }
   if (req.method === 'POST' && url.pathname === '/api/v1/imports') {
     if (!demoMode) { json(res, 403, { error: 'AUTHENTICATION_REQUIRED' }); return; }
     try {

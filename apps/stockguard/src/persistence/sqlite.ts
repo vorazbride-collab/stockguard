@@ -7,6 +7,7 @@ export type CaseEvent = { id: number; caseId: string; actorId: string; eventType
 export type ScanRun = { id: string; tenantId: string; status: 'running' | 'completed' | 'failed'; startedAt: string; completedAt: string | null; discrepancyCount: number; error: string | null };
 export type InventoryImport = { id: string; tenantId: string; filename: string; source: string; status: 'validated' | 'imported' | 'failed'; rowCount: number; error: string | null; createdAt: string };
 export type InventoryRow = { sku: string; locationId: string; available: number; sourceTimestamp: string };
+export type MerchantSettings = { atpDriftThreshold: number; updatedAt: string };
 
 export class LocalSqliteStore {
   private readonly db: DatabaseSync;
@@ -80,6 +81,22 @@ export class LocalSqliteStore {
   getImport(id: string, tenantId: string): InventoryImport | null { return (this.db.prepare('select id, tenant_id as tenantId, filename, source, status, row_count as rowCount, error, created_at as createdAt from inventory_imports where id=? and tenant_id=?').get(id, tenantId) as InventoryImport | undefined) ?? null; }
   listImports(tenantId: string): InventoryImport[] { return this.db.prepare('select id, tenant_id as tenantId, filename, source, status, row_count as rowCount, error, created_at as createdAt from inventory_imports where tenant_id=? order by created_at desc').all(tenantId) as unknown as InventoryImport[]; }
   listInventory(tenantId: string): InventoryRow[] { return this.db.prepare('select sku, location_id as locationId, available, source_timestamp as sourceTimestamp from inventory_observations where tenant_id=? order by source_timestamp desc').all(tenantId) as unknown as InventoryRow[]; }
+
+  getSettings(tenantId: string): MerchantSettings {
+    this.ensureTenant(tenantId);
+    const row = this.db.prepare('select settings_json as settingsJson, updated_at as updatedAt from merchant_settings where tenant_id=?').get(tenantId) as { settingsJson: string; updatedAt: string } | undefined;
+    if (!row) return { atpDriftThreshold: 2, updatedAt: new Date(0).toISOString() };
+    const parsed = JSON.parse(row.settingsJson) as { atpDriftThreshold?: unknown };
+    return { atpDriftThreshold: Number(parsed.atpDriftThreshold) || 2, updatedAt: row.updatedAt };
+  }
+
+  saveSettings(tenantId: string, atpDriftThreshold: number): MerchantSettings {
+    this.ensureTenant(tenantId);
+    if (!Number.isInteger(atpDriftThreshold) || atpDriftThreshold < 1 || atpDriftThreshold > 100000) throw new Error('INVALID_ATP_DRIFT_THRESHOLD');
+    const updatedAt = new Date().toISOString();
+    this.db.prepare('insert into merchant_settings (tenant_id, settings_json, updated_at) values (?, ?, ?) on conflict(tenant_id) do update set settings_json=excluded.settings_json, updated_at=excluded.updated_at').run(tenantId, JSON.stringify({ atpDriftThreshold }), updatedAt);
+    return { atpDriftThreshold, updatedAt };
+  }
 
   getCase(id: string, tenantId: string): CaseRecord | null {
     const row = this.db.prepare('select id, tenant_id as tenantId, rule_id as ruleId, fingerprint, severity, status, estimated_exposure_minor as estimatedExposureMinor, currency, version, evidence_json as evidenceJson from cases where id=? and tenant_id=?').get(id, tenantId) as (Omit<CaseRecord, 'evidence'> & { evidenceJson: string }) | undefined;

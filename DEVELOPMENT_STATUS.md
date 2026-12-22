@@ -2,7 +2,7 @@
 
 Updated: 2026-12-22
 
-Phase 1 is in progress. The blueprint repository has been verified and a TypeScript application foundation now exists at `apps/stockguard`. Foundation, Shopify boundaries, and the first inspectable demo dashboard are verified.
+Phase 1 remains in progress. A comprehensive source/runtime audit was completed on 2026-12-22. The TypeScript foundation, development SQLite workflow, CSV import path, Shopify OAuth utilities and UX shell are inspectable; production launch gates are not met.
 
 ## Verified
 
@@ -20,6 +20,15 @@ Phase 1 is in progress. The blueprint repository has been verified and a TypeScr
 - No PostgreSQL or Redis service has been provisioned locally.
 - The development app remains available at `http://localhost:3420` and the local Git checkpoint is current.
 
+## Audit result
+
+- `FEATURE_COMPLETION_MATRIX.md` contains the phase-by-phase and rule-by-rule audit.
+- `PRODUCTION_READINESS_AUDIT.md` records 23% weighted production readiness using an earned-points method.
+- `FOUNDER_ACTION_CHECKLIST.md` contains only human/account/legal/deployment actions.
+- `REMAINING_DEVELOPMENT_PLAN.md` orders P0–P3 work and dependencies.
+- `TEST_RESULTS.md` records 12 test files / 29 passing tests, route/API evidence and blocked integration/security checks.
+- Current decision: development/demo only; not suitable for real merchants or App Store submission.
+
 ## Next verified milestone
 
-Obtain a permitted HTTPS development URL, configure the Shopify app, then implement the OAuth callback/session persistence and verify a development-store installation. Independent local work continues on PostgreSQL repositories, inventory reconciliation orchestration, and browser workflows.
+Obtain a permitted HTTPS development URL, configure the Shopify app, then implement secure OAuth callback/session persistence and verify a development-store installation. Independent P0/P1 work can continue on mappings, PostgreSQL repositories, reconciliation orchestration, case APIs, reports and Playwright coverage.
