@@ -2,7 +2,7 @@ FROM node:24-bookworm-slim
 
 WORKDIR /app
 
-COPY apps/stockguard/package.json apps/stockguard/pnpm-lock.yaml ./apps/stockguard/
+COPY apps/stockguard/package.json apps/stockguard/pnpm-lock.yaml apps/stockguard/pnpm-workspace.yaml ./apps/stockguard/
 RUN corepack enable && cd apps/stockguard && pnpm install --frozen-lockfile --prod=false
 
 COPY apps/stockguard/tsconfig.json ./apps/stockguard/

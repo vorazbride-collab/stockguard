@@ -3,6 +3,7 @@ builder = "DOCKERFILE"
 
 [deploy]
 startCommand = "node apps/stockguard/dist/server.js"
+preDeployCommand = "node apps/stockguard/dist/persistence/migrate.js"
 healthcheckPath = "/health"
 healthcheckTimeout = 30
 restartPolicyType = "ON_FAILURE"
