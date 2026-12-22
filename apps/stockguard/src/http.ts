@@ -102,7 +102,13 @@ export async function route(req: IncomingMessage, res: ServerResponse, demoMode:
 
 async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  let size = 0;
+  for await (const chunk of req) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += buffer.length;
+    if (size > 5 * 1024 * 1024) throw new Error('REQUEST_BODY_TOO_LARGE');
+    chunks.push(buffer);
+  }
   if (!chunks.length) return {};
   const value: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'));
   return value && typeof value === 'object' ? value as Record<string, unknown> : {};

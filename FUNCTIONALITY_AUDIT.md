@@ -26,8 +26,9 @@ This audit reflects the current local implementation after the persistent develo
 - `pnpm typecheck`: passed.
 - `pnpm test`: 11 files, 26 tests passed.
 - Native SQLite API smoke test: scan persisted as `completed`; SG-101 transitioned with version `1 → 2`; comment and two audit events persisted; CSV import persisted one observation and inventory query returned it.
+- Production boundary smoke test: non-demo routes show the Shopify authorization handoff; demo server exposes security headers; production configuration requires `DATABASE_URL` and attempts a PostgreSQL connection before listening.
 - Browser case workflow: SG-101 resolved using a real note field; audit timeline updated after reload; browser console had no new errors.
 
 ## Launch blockers
 
-The application is not production-ready yet. The critical blockers are authenticated merchant sessions, PostgreSQL/Redis provisioning and runtime wiring, XLSX/Shopify/Sheets connectors, durable reconciliation orchestration, authorization/tenant middleware, real report downloads, and the full acceptance/security test matrix.
+The application is not production-ready yet. The critical blockers are completing authenticated merchant sessions and OAuth callback persistence, PostgreSQL/Redis provisioning and repository wiring, XLSX/Shopify/Sheets connectors, durable reconciliation orchestration, authorization/tenant middleware, real report downloads, and the full acceptance/security test matrix.
